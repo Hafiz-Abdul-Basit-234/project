@@ -1,0 +1,3 @@
+const Business=require("../models/Business");
+exports.get=async(req,res)=>{const b=await Business.findOne({_id:req.businessId,owner:req.user._id});if(!b)return res.status(404).json({success:false,message:"Business not found"});res.json({success:true,data:b});};
+exports.update=async(req,res)=>{const allowed=["name","businessType","phone","email","address","currency","timezone","deliveryPolicy","returnPolicy","supportPolicy","settings"];const update={};for(const k of allowed)if(req.body[k]!==undefined)update[k]=req.body[k];const b=await Business.findOneAndUpdate({_id:req.businessId,owner:req.user._id},{$set:update},{new:true,runValidators:true});if(!b)return res.status(404).json({success:false,message:"Business not found"});res.json({success:true,data:b});};
