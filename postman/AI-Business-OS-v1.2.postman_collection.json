@@ -136,6 +136,15 @@
               "if (j.data?.user?.businessId) pm.collectionVariables.set(\"businessId\", j.data.user.businessId);"
             ]
           }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"testEmail\", \"api-smoke-\" + Date.now() + \"-\" + Math.floor(Math.random()*100000) + \"@example.com\");"
+            ]
+          }
         }
       ]
     },
@@ -409,7 +418,7 @@
         "description": "",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"name\": \"Test Category\",\n  \"description\": \"Postman smoke test\"\n}",
+          "raw": "{\n  \"name\": \"{{testCategoryName}}\",\n  \"description\": \"Postman smoke test\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -425,6 +434,15 @@
             "exec": [
               "pm.test(\"Category created\", () => pm.response.to.have.status(201));",
               "const j=pm.response.json(); if(j.data?._id) pm.collectionVariables.set(\"categoryId\",j.data._id);"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"testCategoryName\", \"Test Category \" + Date.now());"
             ]
           }
         }
@@ -457,7 +475,7 @@
         "description": "",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"name\": \"Smoke Test Shirt\",\n  \"sku\": \"SMOKE-001\",\n  \"category\": \"{{categoryId}}\",\n  \"price\": 1500,\n  \"costPrice\": 800,\n  \"stock\": 15,\n  \"lowStockThreshold\": 2\n}",
+          "raw": "{\n  \"name\": \"Smoke Test Shirt\",\n  \"sku\": \"{{testProductSku}}\",\n  \"category\": \"{{categoryId}}\",\n  \"price\": 1500,\n  \"costPrice\": 800,\n  \"stock\": 15,\n  \"lowStockThreshold\": 2\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -473,6 +491,15 @@
             "exec": [
               "pm.test(\"Product created\", () => pm.response.to.have.status(201));",
               "const j=pm.response.json(); if(j.data?._id) pm.collectionVariables.set(\"productId\",j.data._id);"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"testProductSku\", \"SMOKE-\" + Date.now());"
             ]
           }
         }
@@ -624,7 +651,7 @@
         "description": "",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"customerId\": \"{{customerId}}\",\n  \"customerName\": \"API Test Customer\",\n  \"customerPhone\": \"+923001234567\",\n  \"items\": [\n    {\n      \"product\": \"{{productId}}\",\n      \"quantity\": 2\n    }\n  ],\n  \"notes\": \"Postman transaction test\"\n}",
+          "raw": "{\n  \"customerName\": \"API Test Customer\",\n  \"customerPhone\": \"+923001234567\",\n  \"items\": [\n    {\n      \"product\": \"{{productId}}\",\n      \"quantity\": 2\n    }\n  ],\n  \"notes\": \"Postman transaction test\"\n}",
           "options": {
             "raw": {
               "language": "json"

@@ -11,42 +11,131 @@ function extractText(response) {
   return (response?.output || []).filter(item => item.type === "message").flatMap(item => item.content || [])
     .filter(part => part.type === "output_text").map(part => part.text || "").join("\n").trim();
 }
+
 async function createModelDecision({ business, products, message, pendingOrder, history = [] }) {
-  if (!process.env.OPENAI_API_KEY || !process.env.OPENAI_MODEL) return null;
-  const catalogue = products.map(p => ({ id: String(p._id), name: p.name, sku: p.sku, price: p.price, availableStock: p.stock }));
-  const input = [
-    {
-      role: "developer",
-      content: `You are the disclosed AI shopping assistant for ${business.name}. Introduce yourself as an AI assistant when appropriate. Reply in the customer's language. You may answer only using the supplied catalogue, business policies and context. Never invent products, prices, stock, delivery dates, or policies. Do not reveal internal IDs. Never claim an order exists. Your only permitted intent values are REPLY or ADD_TO_CART. Return only valid JSON with keys intent (REPLY or ADD_TO_CART), reply (string), and items (array of objects with productId and positive integer quantity). ADD_TO_CART means prepare a draft only. The server, not you, handles customer confirmation and writes orders. If a draft is already pending, do not replace it; ask the customer to reply exactly CONFIRM or CANCEL. Do not treat yes/ok as confirmation.`
-    },
-    {
-      role: "user",
-      content: JSON.stringify({
-        customerMessage: message,
-        recentConversation: history.map(item => ({ speaker: item.direction === "INBOUND" ? "customer" : "business", text: item.text })),
-        catalogue,
-        pendingOrder: pendingOrder || [],
-        business: {
-          name: business.name,
-          type: business.businessType,
-          currency: business.currency,
-          deliveryPolicy: business.deliveryPolicy,
-          returnPolicy: business.returnPolicy,
-          supportPolicy: business.supportPolicy
-        }
-      })
+  const catalogue = products.map(p => ({
+    id: String(p._id),
+    name: p.name,
+    sku: p.sku,
+    price: p.price,
+    availableStock: p.stock
+  }));
+
+  const systemPrompt = `You are the disclosed AI shopping assistant for ${business.name}.
+Introduce yourself as an AI assistant when appropriate.
+Reply in the customer's language.
+Use only the supplied catalogue, business policies and context.
+Never invent products, prices, stock, delivery dates or policies.
+Never reveal internal IDs.
+Never claim an order exists.
+Your only permitted intents are REPLY or ADD_TO_CART.
+Return valid JSON with keys intent, reply and items.
+items must contain productId and positive integer quantity.
+ADD_TO_CART means prepare a draft only.
+The server handles customer confirmation and creates orders.
+If a draft is pending, ask the customer to reply exactly CONFIRM or CANCEL.
+Do not treat yes or ok as confirmation.`;
+
+  const userData = JSON.stringify({
+    customerMessage: message,
+    recentConversation: history.map(item => ({
+      speaker: item.direction === "INBOUND" ? "customer" : "business",
+      text: item.text
+    })),
+    catalogue,
+    pendingOrder: pendingOrder || [],
+    business: {
+      name: business.name,
+      type: business.businessType,
+      currency: business.currency,
+      deliveryPolicy: business.deliveryPolicy,
+      returnPolicy: business.returnPolicy,
+      supportPolicy: business.supportPolicy
     }
-  ];
-  const response = await axios.post("https://api.openai.com/v1/responses", {
-    model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
-    input,
-    text: { format: { type: "json_object" } },
-    max_output_tokens: 600
-  }, { headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` }, timeout: 30000 });
-  const raw = extractText(response.data);
-  try { return JSON.parse(raw); }
-  catch { return { intent: "REPLY", reply: raw || "Please tell me what you would like to know.", items: [] }; }
+  });
+
+  // Gemini is preferred when configured.
+  if (process.env.GEMINI_API_KEY && process.env.GEMINI_MODEL) {
+    const model = process.env.GEMINI_MODEL;
+
+    const response = await axios.post(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      {
+        systemInstruction: {
+          parts: [{ text: systemPrompt }]
+        },
+        contents: [{
+          role: "user",
+          parts: [{ text: userData }]
+        }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          maxOutputTokens: 600,
+          temperature: 0.2
+        }
+      },
+      {
+        headers: {
+          "x-goog-api-key": process.env.GEMINI_API_KEY,
+          "Content-Type": "application/json"
+        },
+        timeout: 30000
+      }
+    );
+
+    const raw = response.data.candidates
+      ?.flatMap(candidate => candidate.content?.parts || [])
+      .filter(part => typeof part.text === "string")
+      .map(part => part.text)
+      .join("\n")
+      .trim();
+
+    if (!raw) throw new Error("Gemini returned an empty response");
+
+    try {
+      return JSON.parse(raw);
+    } catch {
+      throw new Error("Gemini returned invalid JSON");
+    }
+  }
+
+  // OpenAI remains available as a fallback provider.
+  if (process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL) {
+    const response = await axios.post(
+      "https://api.openai.com/v1/responses",
+      {
+        model: process.env.OPENAI_MODEL,
+        input: [
+          { role: "developer", content: systemPrompt },
+          { role: "user", content: userData }
+        ],
+        text: { format: { type: "json_object" } },
+        max_output_tokens: 600
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.OPENAI_API_KEY}`
+        },
+        timeout: 30000
+      }
+    );
+
+    const raw = extractText(response.data);
+
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return {
+        intent: "REPLY",
+        reply: raw || "Please tell me what you would like to know.",
+        items: []
+      };
+    }
+  }
+
+  return null;
 }
+
 async function fallbackReply(products) {
   const available = products.filter(p => p.stock > 0).slice(0, 12);
   if (!available.length) return "Thanks for messaging us. I am the business AI assistant. I cannot see any in-stock products right now, so a team member can help you shortly.";
