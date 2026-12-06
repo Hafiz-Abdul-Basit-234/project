@@ -25,7 +25,8 @@ test("mock channel inbound messages are explicitly identified as local-only", ()
 });
 
 test("AI requires an explicitly configured API key and model", () => {
-  assert.match(read("services/ai.service.js"), /!process\.env\.OPENAI_API_KEY \|\| !process\.env\.OPENAI_MODEL/);
+  assert.match(read("services/ai.service.js"), /process\.env\.GEMINI_API_KEY && process\.env\.GEMINI_MODEL/);
+  assert.match(read("services/ai.service.js"), /process\.env\.OPENAI_API_KEY && process\.env\.OPENAI_MODEL/);
   assert.doesNotMatch(read("services/ai.service.js"), /gpt-6\.2-sol/);
 });
 

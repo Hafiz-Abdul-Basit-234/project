@@ -1,7 +1,7 @@
 {
   "name": "ai-business-os-backend",
-  "version": "1.2.0",
-  "description": "AI Business OS multi-tenant backend",
+  "version": "1.4.0",
+  "description": "AI Client Management OS multi-tenant backend",
   "main": "server.js",
   "type": "commonjs",
   "scripts": {
@@ -23,5 +23,7 @@
     "socket.io": "^4.8.1",
     "form-data": "^4.0.4"
   },
-  "devDependencies": { "nodemon": "^3.1.10" }
+  "devDependencies": {
+    "nodemon": "^3.1.10"
+  }
 }

@@ -4,6 +4,7 @@ const Conversation = require("../models/Conversation");
 const Message = require("../models/Message");
 const { sendChannelText } = require("../services/meta.service");
 const { handleCustomerMessage } = require("../services/ai.service");
+const { resolveCustomer, recordActivity } = require("../services/customer-memory.service");
 
 function verifySignature(req) {
   const secret = process.env.META_APP_SECRET;
@@ -19,9 +20,10 @@ async function persistIncoming({ connection, senderId, text, externalMessageId, 
   if (!senderId) return;
   const safeText = text || ("[Unsupported message type]");
   const businessId = connection.businessId;
+  const customer = await resolveCustomer({ businessId, channel:connection.channel, externalUserId:String(senderId), customerName, customerPhone });
   const conversation = await Conversation.findOneAndUpdate(
     { businessId, channel: connection.channel, externalUserId: String(senderId) },
-    { $set: { lastMessage: safeText, lastInboundAt: sentAt && !Number.isNaN(new Date(sentAt).getTime()) ? new Date(sentAt) : new Date(), ...(customerName ? { customerName } : {}), ...(customerPhone ? { customerPhone } : {}) }, $setOnInsert: { status: "OPEN", aiEnabled: true, humanTakeover: false } },
+    { $set: { customer: customer._id, lastMessage: safeText, lastInboundAt: sentAt && !Number.isNaN(new Date(sentAt).getTime()) ? new Date(sentAt) : new Date(), ...(customerName ? { customerName } : {}), ...(customerPhone ? { customerPhone } : {}) }, $setOnInsert: { status: "OPEN", aiEnabled: true, humanTakeover: false } },
     { upsert: true, new: true, setDefaultsOnInsert: true }
   );
   if (externalMessageId) {
@@ -31,11 +33,13 @@ async function persistIncoming({ connection, senderId, text, externalMessageId, 
   } else {
     await Message.create({ businessId, conversation: conversation._id, direction: "INBOUND", text: safeText, sentBy: "CUSTOMER", deliveryStatus: "RECEIVED" });
   }
+  await recordActivity({businessId,customer:customer._id,type:"MESSAGE",title:`Inbound ${connection.channel} message`,description:safeText});
   if (process.env.AI_AUTO_REPLY !== "true" || safeText.startsWith("[Unsupported")) return;
   const result = await handleCustomerMessage({ businessId, conversationId: conversation._id, message: safeText });
   if (!result.reply) return;
   const sendResult = await sendChannelText({ businessId, channel: connection.channel, recipientId: String(senderId), text: result.reply, conversation });
   await Message.create({ businessId, conversation: conversation._id, direction: "OUTBOUND", text: result.reply, externalMessageId: sendResult.messages?.[0]?.id || sendResult.message_id || undefined, sentBy: "AI", deliveryStatus: "SENT" });
+  await recordActivity({businessId,customer:customer._id,type:"MESSAGE",title:"AI reply",description:result.reply});
   conversation.lastMessage = result.reply;
   await conversation.save();
 }

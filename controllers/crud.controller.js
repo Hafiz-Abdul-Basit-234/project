@@ -50,6 +50,6 @@ const make = (Model, createFields, updateFields = createFields) => ({
     res.json({ success: true, message: "Deleted" });
   }
 });
-exports.customers = make(Customer, ["name", "phone", "email", "address", "notes"]);
+exports.customers = make(Customer, ["name", "phone", "email", "address", "notes", "tags", "preferences", "source", "lastContactAt", "isArchived"]);
 exports.categories = make(Category, ["name", "description"]);
 exports.products = make(Product, ["name", "sku", "category", "description", "price", "costPrice", "stock", "lowStockThreshold", "imageUrl", "isActive"], ["name", "sku", "category", "description", "price", "costPrice", "lowStockThreshold", "imageUrl", "isActive"]);

@@ -2,7 +2,7 @@
 
 This guide tells you what values the backend needs. Do not paste real values into chat, screenshots, GitHub, or frontend source.
 
-## A. OpenAI — live AI replies
+## A. AI provider — live AI replies
 
 1. Open the OpenAI API Platform and sign in using an account that is allowed to manage API billing.
 2. Create/select an API project and create a project API key.

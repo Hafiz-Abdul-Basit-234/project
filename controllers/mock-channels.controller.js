@@ -2,6 +2,7 @@ const ChannelConnection = require("../models/ChannelConnection");
 const Conversation = require("../models/Conversation");
 const Message = require("../models/Message");
 const { handleCustomerMessage } = require("../services/ai.service");
+const { resolveCustomer, recordActivity } = require("../services/customer-memory.service");
 
 function ensureDevelopment() {
   if (process.env.NODE_ENV === "production") {
@@ -48,6 +49,10 @@ exports.receive = async (req, res) => {
     { $set: { lastMessage: safeText, lastInboundAt: new Date(), ...(customerName ? { customerName: String(customerName).slice(0, 120) } : {}), ...(customerPhone ? { customerPhone: String(customerPhone).slice(0, 40) } : {}) }, $setOnInsert: { status: "OPEN", aiEnabled: true, humanTakeover: false } },
     { upsert: true, new: true, setDefaultsOnInsert: true }
   );
+  const customer = await resolveCustomer({ businessId:req.businessId, channel, externalUserId:externalUserId.trim(), customerName, customerPhone });
+  conversation.customer = customer._id;
+  await conversation.save();
+  await recordActivity({businessId:req.businessId,customer:customer._id,type:"MESSAGE",title:`Inbound ${channel} message`,description:safeText});
   const inboundId = `mock_in_${Date.now()}_${Math.random().toString(16).slice(2)}`;
   await Message.create({ businessId: req.businessId, conversation: conversation._id, direction: "INBOUND", text: safeText, externalMessageId: inboundId, sentBy: "CUSTOMER", deliveryStatus: "RECEIVED" });
 
@@ -57,6 +62,7 @@ exports.receive = async (req, res) => {
     if (aiResult.reply) {
       const outboundId = `mock_out_${Date.now()}_${Math.random().toString(16).slice(2)}`;
       await Message.create({ businessId: req.businessId, conversation: conversation._id, direction: "OUTBOUND", text: aiResult.reply, externalMessageId: outboundId, sentBy: "AI", deliveryStatus: "SENT" });
+      await recordActivity({businessId:req.businessId,customer:customer._id,type:"MESSAGE",title:"AI reply",description:aiResult.reply});
       conversation.lastMessage = aiResult.reply;
       await conversation.save();
     }

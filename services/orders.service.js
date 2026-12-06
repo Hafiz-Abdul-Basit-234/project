@@ -17,7 +17,7 @@ async function buildItems(businessId, items, session) {
     const product = await Product.findOne({ _id: item.product, businessId, isActive: true }).session(session);
     if (!product) throw httpError(400, "One of the products was not found in this business");
     if (item.unitPrice !== undefined && Number(item.unitPrice) !== Number(product.price)) throw httpError(409, `Price changed for ${product.name}; please prepare a fresh draft`);
-    prepared.push({ product: product._id, name: product.name, quantity: item.quantity, unitPrice: product.price, lineTotal: product.price * item.quantity });
+    prepared.push({ product: product._id, name: product.name, quantity: item.quantity, unitPrice: product.price, costPrice: product.costPrice || 0, lineTotal: product.price * item.quantity });
     subtotal += product.price * item.quantity;
   }
   return { prepared, subtotal };
@@ -53,11 +53,16 @@ async function createPendingOrder({ businessId, data, userId }) {
       }
       const finalCustomerName = String(data.customerName || linkedCustomer?.name || "").trim();
       if (!finalCustomerName) throw httpError(400, "Customer name or a valid customerId is required");
+      const discount = Number(data.discount || 0);
+      const deliveryFee = Number(data.deliveryFee || 0);
+      if (!Number.isFinite(discount) || discount < 0 || discount > subtotal) throw httpError(400, "Discount must be between zero and subtotal");
+      if (!Number.isFinite(deliveryFee) || deliveryFee < 0) throw httpError(400, "Delivery fee must be non-negative");
       const [order] = await Order.create([{
         businessId, customer: customerId,
-        customerName: finalCustomerName, customerPhone: data.customerPhone || linkedCustomer?.phone || "",
-        items: prepared, subtotal, total: subtotal, status: "PENDING",
-        source: data.source || "DASHBOARD", notes: data.notes || ""
+        customerName: finalCustomerName, customerPhone: data.customerPhone || linkedCustomer?.phone || "", deliveryAddress: data.deliveryAddress || linkedCustomer?.address || "",
+        items: prepared, subtotal, discount, deliveryFee, total: subtotal - discount + deliveryFee, status: "PENDING",
+        paymentMethod: data.paymentMethod || "COD",
+        source: data.source || "DASHBOARD", sourceDetail: data.sourceDetail || "", campaign: data.campaign || "", notes: data.notes || ""
       }], { session });
       created = order;
       if (userId) await Notification.create([{ businessId, user: userId, title: "New order", message: `New order from ${data.customerName}`, type: "ORDER", relatedId: order._id }], { session });
@@ -87,22 +92,35 @@ async function setOrderStatus({ businessId, orderId, status, userId }) {
   } finally { await session.endSession(); }
 }
 
-async function createConfirmedOrderFromAgent({ businessId, conversation, items }) {
+async function createConfirmedOrderFromAgent({ businessId, conversation, items, customerDetails = {} }) {
   const session = await mongoose.startSession();
   let result;
   try {
     await session.withTransaction(async () => {
       const { prepared, subtotal } = await buildItems(businessId, items, session);
-      let customerId = conversation.customer;
-      if (!customerId && conversation.customerPhone) {
-        let customer = await Customer.findOne({ businessId, phone: conversation.customerPhone }).session(session);
-        if (!customer) [customer] = await Customer.create([{ businessId, name: conversation.customerName || "Social customer", phone: conversation.customerPhone }], { session });
-        customerId = customer._id;
+      const customerName = String(customerDetails.customerName || conversation.customerName || "").trim();
+      const customerPhone = String(customerDetails.customerPhone || conversation.customerPhone || "").trim();
+      const deliveryAddress = String(customerDetails.deliveryAddress || "").trim();
+      if (customerName.length < 2 || customerPhone.replace(/\D/g, "").length < 7 || deliveryAddress.length < 8) {
+        throw httpError(400, "Customer name, valid phone number and complete delivery address are required");
       }
+      let customerId = conversation.customer;
+      let linkedCustomer = customerId ? await Customer.findOne({ _id: customerId, businessId }).session(session) : null;
+      if (!linkedCustomer) {
+        linkedCustomer = await Customer.findOne({ businessId, phone: customerPhone }).session(session);
+      }
+      if (!linkedCustomer) [linkedCustomer] = await Customer.create([{ businessId, name: customerName, phone: customerPhone, address: deliveryAddress, source: conversation.channel }], { session });
+      else {
+        linkedCustomer.name = customerName;
+        linkedCustomer.phone = customerPhone;
+        linkedCustomer.address = deliveryAddress;
+        linkedCustomer.lastContactAt = new Date();
+        await linkedCustomer.save({ session });
+      }
+      customerId = linkedCustomer._id;
       const [order] = await Order.create([{
-        businessId, customer: customerId || null,
-        customerName: conversation.customerName || "Social customer",
-        customerPhone: conversation.customerPhone || "",
+        businessId, customer: customerId,
+        customerName, customerPhone, deliveryAddress,
         items: prepared, subtotal, total: subtotal, status: "PENDING",
         source: conversation.channel === "WHATSAPP" ? "WHATSAPP" : "INSTAGRAM"
       }], { session });

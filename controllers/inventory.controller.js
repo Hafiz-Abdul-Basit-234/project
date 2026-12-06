@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Product = require("../models/Product");
 const Movement = require("../models/StockMovement");
 const httpError = require("../utils/httpError");
+const { runWorkflows } = require("../services/workflow.service");
 
 exports.adjust = async (req, res) => {
   const { type, quantity, note } = req.body;
@@ -33,6 +34,9 @@ exports.adjust = async (req, res) => {
         resultData = { product: updated, movement };
       } else resultData = { product, movement: null };
     });
+    if (resultData?.product && resultData.product.stock <= resultData.product.lowStockThreshold) {
+      await runWorkflows({ businessId:req.businessId, trigger:"LOW_STOCK", eventKey:`low-stock:${resultData.product._id}:${resultData.movement?._id || resultData.product.stock}` });
+    }
     res.json({ success: true, data: resultData });
   } finally { await session.endSession(); }
 };

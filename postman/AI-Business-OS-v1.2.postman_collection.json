@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "AI Business OS Backend v1.2",
+    "name": "AI Client Management OS Backend v1.4",
     "_postman_id": "ai-business-os-backend-v12",
-    "description": "Core API smoke-test collection. Run against your own local test DB and use a dedicated test account.",
+    "description": "Core API smoke tests plus AI Client Intelligence endpoints. Use your own local test DB and dedicated test account.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -24,7 +24,7 @@
     },
     {
       "key": "testPassword",
-      "value": "AiBusinessOS_Test_2026!"
+      "value": ""
     },
     {
       "key": "businessId",
@@ -52,11 +52,11 @@
     },
     {
       "key": "adminEmail",
-      "value": "basitattari000@gmail.com"
+      "value": ""
     },
     {
       "key": "adminPassword",
-      "value": "testing12345"
+      "value": ""
     },
     {
       "key": "metaWebhookVerifyToken",
@@ -1281,6 +1281,161 @@
           }
         }
       ]
+    },
+    {
+      "name": "Client intelligence overview",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/client-intelligence/overview",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "client-intelligence",
+            "overview"
+          ],
+          "query": []
+        },
+        "description": "Authenticated business-scoped Client Intelligence endpoint."
+      }
+    },
+    {
+      "name": "Client health scores",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/client-intelligence/health-scores",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "client-intelligence",
+            "health-scores"
+          ],
+          "query": []
+        },
+        "description": "Authenticated business-scoped Client Intelligence endpoint."
+      }
+    },
+    {
+      "name": "AI Client Autopilot next actions",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/client-intelligence/next-actions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "client-intelligence",
+            "next-actions"
+          ],
+          "query": []
+        },
+        "description": "Authenticated business-scoped Client Intelligence endpoint."
+      }
+    },
+    {
+      "name": "Lost client recovery candidates",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/client-intelligence/lost-client-recovery?days=60",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "client-intelligence",
+            "lost-client-recovery"
+          ],
+          "query": [
+            {
+              "key": "days",
+              "value": "60"
+            }
+          ]
+        },
+        "description": "Authenticated business-scoped Client Intelligence endpoint."
+      }
+    },
+    {
+      "name": "Growth opportunities",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/client-intelligence/opportunities",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "client-intelligence",
+            "opportunities"
+          ],
+          "query": []
+        },
+        "description": "Authenticated business-scoped Client Intelligence endpoint."
+      }
+    },
+    {
+      "name": "Source and campaign attribution",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/client-intelligence/attribution",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "client-intelligence",
+            "attribution"
+          ],
+          "query": []
+        },
+        "description": "Authenticated business-scoped Client Intelligence endpoint."
+      }
     }
   ]
 }

@@ -18,7 +18,7 @@ app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use(cookieParser());
 const io = new Server(server, { cors: { origin: allowedOrigins, credentials: true, methods: ["GET", "POST", "PATCH", "DELETE"] } });
 app.set("io", io);
-app.get("/", (req, res) => res.json({ success: true, message: "AI Business OS API is running", version: "1.2.0" }));
+app.get("/", (req, res) => res.json({ success: true, message: "AI Client Management OS API is running", version: "1.4.0" }));
 app.use("/api/auth", require("./routes/auth.routes"));
 app.use("/api/users", require("./routes/user.routes"));
 app.use("/api/business", require("./routes/business.routes"));

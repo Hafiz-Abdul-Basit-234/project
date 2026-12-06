@@ -2,8 +2,8 @@
 
 | Name | Where it comes from | Put in `.env`? | Purpose |
 |---|---|---:|---|
-| `OPENAI_API_KEY` | OpenAI API Platform project key | Yes | Live AI Agent replies and cart-draft decisions |
-| `OPENAI_MODEL` | Model enabled for your API project | Yes | Default in sample is `gpt-6.2-sol`; set a model your API project can use |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | Google AI Studio/API project | Yes, optional | Primary live AI Agent and voice-command provider when configured |
+| `OPENAI_API_KEY` / `OPENAI_MODEL` | OpenAI API Platform project | Yes, optional | Alternative AI Agent and voice-command provider |
 | `META_APP_ID` | Meta for Developers > App Dashboard | Yes | Facebook/Instagram login and WhatsApp app identity |
 | `META_APP_SECRET` | Meta for Developers > App Settings > Basic | Yes, backend only | Server-side token exchange and webhook signature verification |
 | `META_WHATSAPP_EMBEDDED_SIGNUP_CONFIG_ID` | Facebook Login for Business > Configurations | Yes | Used by frontend Facebook SDK to start WhatsApp Embedded Signup v4 |
