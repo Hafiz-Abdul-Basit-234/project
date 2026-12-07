@@ -2,7 +2,7 @@
   "name": "ai-business-os-backend",
   "version": "1.4.0",
   "description": "AI Client Management OS multi-tenant backend",
-  "main": "server.js",
+  "main": "index.js",
   "type": "commonjs",
   "scripts": {
     "start": "node server.js",
