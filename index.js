@@ -7,12 +7,29 @@ const cookieParser = require("cookie-parser");
 const connectDB = require("./config/db");
 
 const app = express();
-
-const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
-  .split(",")
-  .map(x => x.trim());
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://admin-dashbord-eta.vercel.app",
+  ...(process.env.CLIENT_URL || "")
+    .split(",")
+    .map(x => x.trim())
+    .filter(Boolean)
+];
 
 app.use(helmet());
+
+app.use(cors({
+  origin: (origin, cb) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return cb(null, true);
+    }
+
+    return cb(new Error(`Origin not allowed by CORS: ${origin}`));
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"]
+}));
 
 app.use(cors({
   origin: (origin, cb) =>
