@@ -53,7 +53,8 @@ app.get("/", (req, res) => {
   res.json({
     success: true,
     message: "ChatDukan API is running",
-    version: "1.4.0"
+    version: "1.4.0",
+    update: "2024-06-10"
   });
 });
 
