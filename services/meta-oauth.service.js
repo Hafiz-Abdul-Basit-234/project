@@ -63,10 +63,11 @@ async function instagramCallback({ code, state }) {
 
   const exchange = await axios.get(`${graph()}/oauth/access_token`, {
     params: {
-      client_id: appId,
-      client_secret: appSecret,
-      code
-    },
+  client_id: appId,
+  client_secret: appSecret,
+  redirect_uri: process.env.META_IG_REDIRECT_URI,
+  code
+},
     timeout: 20000
   });
 
