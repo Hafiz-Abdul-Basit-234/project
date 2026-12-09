@@ -58,6 +58,43 @@ app.get("/", (req, res) => {
   });
 });
 
+
+app.get("/privacy", (req, res) => {
+  res.status(200).type("html").send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy | ChatDukan</title>
+<style>
+body{font-family:Arial;max-width:850px;margin:40px auto;padding:20px;line-height:1.7;color:#222}
+h1,h2{color:#d92332}
+</style>
+</head>
+<body>
+<h1>ChatDukan Privacy Policy</h1>
+<p>Last updated: December 9, 2026</p>
+<h2>Information We Collect</h2>
+<p>We process account details, business information, customer records, orders and messages from connected services when authorized by users.</p>
+<h2>How We Use Information</h2>
+<p>We use information to provide business management, customer communication, order management, AI-assisted features and platform security.</p>
+<h2>WhatsApp and Instagram</h2>
+<p>When users connect Meta services, we process permitted account information and messages to provide requested features. Meta services have their own privacy policies.</p>
+<h2>Third-Party Services</h2>
+<p>Hosting and AI service providers may process information necessary to deliver requested platform features.</p>
+<h2>Data Security</h2>
+<p>We use reasonable safeguards, access controls and encryption for integration credentials.</p>
+<h2>Data Retention and Deletion</h2>
+<p>Information is retained as needed to provide services and meet legal obligations. Users may request eligible data deletion.</p>
+<h2>Your Privacy Choices</h2>
+<p>Users can manage integrations and request access, correction or deletion of eligible information.</p>
+<h2>Contact</h2>
+<p>Privacy contact: adnanahmedkhan147@gmail.com</p>
+<h2>Policy Updates</h2>
+<p>Changes to this policy will be published on this page.</p>
+</body>
+</html>`);
+});
 app.use(async (req, res, next) => {
   try {
     await connectDB();
@@ -90,3 +127,4 @@ app.use((req, res) => {
 app.use(require("./middleware/error.middleware"));
 
 module.exports = app;
+
