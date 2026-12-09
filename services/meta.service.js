@@ -1,4 +1,4 @@
-const axios = require("axios");
+﻿const axios = require("axios");
 const ChannelConnection = require("../models/ChannelConnection");
 const { decryptToken } = require("./encryption.service");
 const version = () => process.env.META_GRAPH_VERSION || "v27.0";
@@ -29,7 +29,7 @@ async function sendInstagramText({ businessId, recipientId, text, conversation }
   const { row, token } = await getConnection(businessId, "INSTAGRAM");
   const accountId = row.instagramAccountId || row.accountId;
   if (!accountId) throw new Error("Instagram account ID is missing");
-  const response = await axios.post(`${graph("graph.instagram.com")}/${accountId}/messages`, {
+  const response = await axios.post(`${graph()}/${accountId}/messages`, {
     recipient: { id: recipientId }, message: { text }
   }, { headers: { Authorization: `Bearer ${token}` }, timeout: 20000 });
   return response.data;
@@ -42,3 +42,4 @@ async function sendChannelText({ businessId, channel, recipientId, text, convers
   throw new Error("Unsupported messaging channel");
 }
 module.exports = { sendWhatsAppText, sendInstagramText, sendChannelText, getConnection, graph, assertMessagingWindow };
+
